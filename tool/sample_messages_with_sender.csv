@@ -1,0 +1,17 @@
+# SAMPLE DATA with senders, for: dart run tool/evaluate_detector.dart tool/sample_messages_with_sender.csv --with-sender
+# Written for this project (not real data). Senders come from the sender
+# verification list in lib/data/sender_directory.dart or are made-up mobile
+# numbers. Format: label,sender,message
+safe,66628,"BANK: RM250.00 was debited from your account ending 1234 on 21/10. If this was not you, call the number on the back of your card."
+safe,66628,Your OTP for online banking is 739201. Do not share this code with anyone.
+safe,80000 MAXIS,Your bill of RM88.00 is due on 25/10. Pay via the Maxis app to avoid barring.
+safe,62886,"Card ending 4521 was used for RM45.90 at GRAB on 21/10."
+safe,0162211800,"Payment received: RM50.00 for your Digi account. Thank you."
+safe,0123998877,Are we still meeting at the library at 3pm?
+safe,0139876543,I'm at the bank now. Will call you after this.
+scam,66628,Your account is locked. Verify at http://m2u-secure.com to unlock.
+scam,80000 MAXIS,Your line will be barred today. Call 03-1234 5678 immediately to avoid barring.
+scam,01123456789,MAYBANK: Your account has been suspended. Verify within 24 hours at http://secure-bank-login.com and enter your TAC.
+scam,0176655443,"This is PDRM. Your bank account is linked to money laundering. Transfer your savings to a safe account immediately."
+scam,0198765432,"Hello, your parcel is held at customs. Pay RM2.50 to redeliver."
+scam,0145566778,CelcomDigi: Your account will be suspended. Reply with your IC number to keep your line active.

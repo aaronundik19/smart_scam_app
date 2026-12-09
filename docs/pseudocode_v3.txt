@@ -1,0 +1,2211 @@
+// Smart Scam Detection and User Awareness System - Consolidated Pseudocode v3
+// Matches the Flutter app in this project.
+// Lines marked [KEPT FROM V2], [CHANGED] or [NEW] differ from the consolidated
+// pseudocode you supplied. Remove the markers before using this in the report.
+
+PROGRAM SmartScamDetectionAndAwarenessSystem
+
+BEGIN
+
+// ======================================================
+// MODULE 1: SYSTEM INITIALISATION
+// ======================================================
+
+DEFINE APP_NAME =
+    "Smart Scam Detection and User Awareness System"
+
+DEFINE RISK_LEVELS =
+    ["Low Risk", "Suspicious", "Scam Detected"]
+
+DEFINE TRUST_LEVELS =
+    ["Official Bank",
+     "Official Telco",
+     "Government Gateway",
+     "Official Verified",
+     "Reference Match Pending Verification",
+     "Unknown",
+     "Untrusted",
+     "Not Provided"]
+
+DEFINE REPORT_STATUSES =
+    ["User Reported",
+     "Manual Verification",
+     "Verified Report",
+     "Rejected Report"]
+
+DEFINE CHANNELS = ["SMS", "WhatsApp", "Other"]                    // [NEW]
+
+DEFINE LOW_RISK_MAX = 4
+DEFINE SUSPICIOUS_MIN = 5
+DEFINE SCAM_DETECTED_MIN = 9
+DEFINE VERIFIED_SENDER_CAP = 3                                     // [NEW] named constant
+
+DEFINE PHONE_REPORT_HIGH_RISK_THRESHOLD = 3
+DEFINE pattern_threshold = 3                                       // [NEW] value
+DEFINE blacklist_threshold = 5                                     // [NEW] value
+
+INITIALISE trusted_sender_database
+INITIALISE sender_reference_database
+INITIALISE report_database
+INITIALISE scam_keyword_database
+INITIALISE quiz_progress_database
+
+SET content_score = 0
+SET behaviour_score = 0
+SET number_score = 0
+SET baseline_score = 0
+SET total_risk = 0
+
+SET sender_trust = "Not Provided"
+SET classification = ""
+SET detected_type = ""
+SET report_status = ""
+SET safety_recommendation = ""
+
+SET extracted_text = ""
+SET extracted_sender = ""
+SET message_text = ""
+SET sender_or_phone_number = ""
+SET channel = "SMS"                                                // [NEW] user can change it
+
+INITIALISE reasons AS EMPTY LIST
+
+DISPLAY Home Dashboard
+
+
+// ======================================================
+// MODULE 2: USER INPUT SELECTION
+// ======================================================
+
+DISPLAY input options:
+    "Scan Message"
+    "Check Phone Number"
+    "Upload Screenshot"
+    "Learn About Scams"
+    "Take Awareness Quiz"
+    "Report Scam Message"
+    "Report History"
+    "Progress"
+    "Profile"
+
+IF user selects "Scan Message"
+
+    INPUT channel                                                  // [NEW] SMS, WhatsApp or Other
+    INPUT message_text
+    INPUT sender_or_phone_number
+
+    CALL AnalyseMessage(
+        message_text,
+        sender_or_phone_number,
+        channel
+    )
+
+ELSE IF user selects "Upload Screenshot"
+
+    INPUT screenshot_image
+
+    CALL ExtractScreenshotText(screenshot_image)
+
+ELSE IF user shares a message to the app                           // [NEW] Android "Share > SmartScam"
+
+    SET message_text = shared text
+    CALL AnalyseMessage(message_text, sender_or_phone_number, channel)
+
+ELSE IF user selects "Check Phone Number"
+
+    INPUT sender_or_phone_number
+
+    CALL CheckPhoneNumber(sender_or_phone_number)
+
+ELSE IF user selects "Report Scam Message"
+
+    CALL OpenReportForm()
+
+ELSE IF user selects "Report History"
+
+    CALL ViewReportHistory()
+
+ELSE IF user selects "Learn About Scams"
+
+    CALL OpenLearningModule()
+
+ELSE IF user selects "Take Awareness Quiz"
+
+    CALL StartAwarenessQuiz()
+
+ELSE IF user selects "Progress"
+
+    CALL DisplayAwarenessProgress()
+
+END IF
+
+
+// ======================================================
+// MODULE 3: SCREENSHOT OCR TEXT EXTRACTION
+// ======================================================
+
+PROCEDURE ExtractScreenshotText(screenshot_image)
+
+IF screenshot_image is empty
+
+    DISPLAY "Please upload a screenshot"
+
+    RETURN
+
+END IF
+
+IF platform does not support OCR
+
+    DISPLAY "Screenshot extraction is unavailable"
+    ALLOW manual message entry
+
+    RETURN
+
+END IF
+
+INITIALISE TextRecognizer using Latin script
+
+EXTRACT recognised_text from screenshot_image
+
+IF recognised_text is empty
+
+    DISPLAY "No readable text detected"
+
+    RETURN
+
+END IF
+
+STORE recognised_text as extracted_text
+
+GET OCR text blocks
+GET line bounding boxes
+
+SORT recognised lines by:
+    vertical position
+    horizontal position
+
+IDENTIFY screenshot header region
+    // [NEW] status bar = top 5% of the image, header = 5% to 22%
+
+PRIORITISE text located near:
+    SMS contact name
+    sender number
+    short code
+    sender identifier
+
+IGNORE unrelated numbers such as:
+    account number
+    bill reference
+    payment amount
+    date
+    time
+    transaction reference
+
+CREATE sender_candidates FROM header text
+
+FOR EACH candidate IN sender_candidates
+
+    CHECK whether candidate matches:
+        Malaysian mobile number
+        international phone number
+        numeric SMS shortcode
+        alphanumeric sender identifier
+        saved contact name
+
+    REJECT candidates containing:
+        billing sentence                // [NEW] e.g. "RM" amount, or more than 4 words
+        account number label
+        date or time
+        transaction reference
+        unrelated interface text
+
+END FOR
+
+// [CHANGED] If several candidates remain, prefer a phone number or short
+// code, then a sender identifier, then a contact name.
+
+IF one reliable sender candidate exists
+
+    SET extracted_sender = candidate
+
+    AUTO FILL sender_or_phone_number
+
+ELSE
+
+    LEAVE sender field editable
+
+    DISPLAY "Please verify or enter the sender"
+
+END IF
+
+CLEAN extracted_text
+
+REMOVE:
+    status bar text
+    system navigation labels
+    standalone date headers
+    standalone time labels
+    "Texting with"
+    "RCS chat with"
+    "Learn more"
+    "Text message"
+    "SMS/MMS"
+    duplicated sender header
+
+PRESERVE:
+    original message wording
+    suspicious links
+    currency amounts
+    OTP requests
+    important phone numbers
+    payment instructions
+    scam indicators
+
+DETECT channel from interface text                                 // [NEW]
+    "WhatsApp" or "end-to-end encrypted" -> "WhatsApp"
+    "Texting with", "SMS", "Text message" or "RCS chat" -> "SMS"
+
+AUTO FILL message_text with cleaned text
+
+DISPLAY extracted sender
+DISPLAY extracted message
+
+ALLOW user to edit extracted information
+
+IF user confirms or corrects extracted information        // user taps "Scan Now"
+
+    CALL AnalyseMessage(
+        message_text,
+        sender_or_phone_number,
+        channel
+    )
+
+END IF
+
+END PROCEDURE
+
+
+// ======================================================
+// MODULE 4: MALAYSIAN SENDER REFERENCE DATABASE
+// ======================================================
+
+// All externally supplied sender records require
+// verification from authoritative sources.
+
+// Bank SMS shortcode references
+
+DEFINE BANK_SHORTCODES = {
+
+    "Maybank": ["66628"],
+
+    "CIMB Bank": ["62886", "62666"],
+
+    "Public Bank": ["68333", "63232"],
+
+    "RHB Bank": ["66223"],
+
+    "AmBank": ["62178"],
+
+    "Hong Leong Bank": ["66600"],
+
+    "Alliance Bank": ["63222"],
+
+    "Bank Islam": ["66300"],
+
+    "BSN": ["66300"],
+
+    "UOB Bank": ["63633"],
+
+    "Affin Bank": ["62333"]
+
+}
+
+
+// Official contact references
+
+DEFINE BANK_HOTLINES = {
+
+    "Maybank":
+        ["0358914744", "1300886688"],
+
+    "CIMB Bank":
+        ["0362047788"],
+
+    "Public Bank":
+        ["0321768000"],
+
+    "RHB Bank":
+        ["0392068118"],
+
+    "AmBank":
+        ["0321788888"],
+
+    "Hong Leong Bank":
+        ["0376268899"],
+
+    "Alliance Bank":
+        ["0355169988"],
+
+    "Bank Islam":
+        ["0326900900"],
+
+    "BSN":
+        ["1300881900"],
+
+    "UOB Bank":
+        ["0326128100"],
+
+    "Affin Bank":
+        ["0382302222"]
+
+}
+
+
+// Telecommunications sender references
+
+DEFINE TELCO_SHORTCODES = {
+
+    "CelcomDigi":
+        ["29000MYCD", "22228MYCD"],
+
+    "Celcom":
+        ["20000", "28882", "78227MYCD"],
+
+    "Digi":
+        ["2000", "2691", "2901"],
+
+    "U Mobile":
+        ["28882"]
+
+}
+
+DEFINE TELCO_SENDER_PATTERNS = [
+
+    "80XXX MAXIS",
+    "80XXX HLINK",
+    "UMobile"
+
+]
+
+
+// Government and reporting references
+
+DEFINE SHARED_GATEWAY_REFERENCES = [
+    "66300"
+]
+
+DEFINE REPORTING_CONTACT_REFERENCES = [
+    "15888",
+    "997"
+]
+
+// 997 is an NSRC telephone hotline.
+// It must not automatically be treated as
+// an authenticated SMS sender.
+
+
+// Previous prototype sender references
+
+DEFINE EXISTING_REFERENCE_SENDERS = [
+    "100",
+    "2691",
+    "2901",
+    "22228MYCD",
+    "69970",
+    "1300885465",
+    "0162211800"
+]
+
+
+// Reference record structure
+
+FOR EACH sender reference
+
+    STORE:
+        sender_identifier
+        organisation_name
+        organisation_category
+        reference_source
+        verification_status
+        last_verified_date
+        permitted_channel        // [NEW] "SMS" for short codes, "Voice calls" for hotlines
+
+    IF authoritative source is verified
+
+        SET verification_status = "Verified Reference"
+
+    ELSE
+
+        SET verification_status = "Pending Verification"
+
+    END IF
+
+END FOR
+
+// [NEW] Current status in the app: "80XXX MAXIS" and "80XXX HLINK" are
+// "Verified Reference" (officially documented sender formats). All other
+// records are "Pending Verification" until their source is checked.
+
+
+// ======================================================
+// MODULE 5: SENDER NORMALISATION
+// ======================================================
+
+FUNCTION NormaliseSender(sender)
+
+    TRIM leading and trailing spaces
+
+    CONVERT letters to uppercase
+
+    REMOVE unnecessary spaces
+
+    REMOVE phone number separators where appropriate
+        // [NEW] +60 12-345 6789 -> 0123456789, "80000 Maxis" -> 80000MAXIS
+
+    PRESERVE meaningful alphanumeric structure
+
+    RETURN normalised_sender
+
+END FUNCTION
+
+
+// ======================================================
+// MODULE 6: MALAYSIAN SENDER VERIFICATION
+// ======================================================
+
+FUNCTION VerifySender(sender, message_text)
+
+SET cleaned_sender = NormaliseSender(sender)
+
+IF cleaned_sender is empty
+
+    RETURN:
+        trust = "Not Provided"
+        verified = FALSE
+
+END IF
+
+LOOK UP cleaned_sender in trusted_sender_database
+LOOK UP cleaned_sender in sender_reference_database
+
+IF sender matches more than one organisation
+
+    RETURN:
+        trust = "Reference Match Pending Verification"
+        verified = FALSE
+        reason = "Shared or ambiguous sender identifier"
+
+END IF
+
+IF sender has an authoritative verified record
+   AND record category is not "Reporting contact"                 // [NEW]
+
+    IF record category == "Bank"
+
+        SET sender_trust = "Official Bank"
+
+    ELSE IF record category == "Telco"
+
+        SET sender_trust = "Official Telco"
+
+    ELSE IF record category == "Government"
+
+        SET sender_trust = "Government Gateway"
+
+    ELSE
+
+        SET sender_trust = "Official Verified"
+
+    END IF
+
+    SET reference_verified = TRUE
+
+ELSE IF sender matches an unverified reference record
+
+    SET sender_trust =
+        "Reference Match Pending Verification"
+
+    SET reference_verified = FALSE
+
+ELSE IF sender matches normal Malaysian mobile format
+        AND MessageClaimsOrganisation(message_text)
+
+    SET sender_trust = "Untrusted"
+    SET reference_verified = FALSE
+
+ELSE
+
+    SET sender_trust = "Unknown"
+    SET reference_verified = FALSE
+
+END IF
+
+// Sender ID matches alone do not authenticate
+// the actual origin of an SMS or message.
+
+RETURN sender_trust
+RETURN reference_verified
+
+END FUNCTION
+
+
+// [KEPT FROM V2] Helper definitions
+
+FUNCTION MessageClaimsOrganisation(message_text)
+    // TRUE when the message contains a bank, telco, government or courier
+    // name AND it:
+    //     starts with the name ("MAYBANK: ...", "[CIMB] ...")
+    //     introduces itself ("this is PDRM", "ini adalah", "officer from")
+    //     addresses the reader as a customer ("your account", "dear customer",
+    //     "akaun anda", "your case")
+    // Only mentioning a name ("I'm at the bank") does not count.
+END FUNCTION
+
+FUNCTION RequestsSensitiveInformation(message_text)
+    // TRUE when the message contains PERSONAL_INFORMATION_KEYWORDS AND a
+    // request phrase ("reply", "send", "provide", "enter your", "berikan",
+    // "hantar", "masukkan"), after removing safety advice such as
+    // "do not share" or "jangan kongsi".
+    // "Your OTP is 123456. Do not share it." mentions an OTP but does not
+    // request it.
+END FUNCTION
+
+// Keywords match whole words only ("pin" does not match "pinjam", "rm" does
+// not match "confirm") but may touch numbers ("rm" matches "RM50").
+
+
+// ======================================================
+// MODULE 7: KEYWORD AND PATTERN DATABASE
+// ======================================================
+
+// [KEPT FROM V2] Every list also contains Malay equivalents and common
+// variants (e.g. "segera", "bayar", "kata laluan", "pelaburan", "bungkusan").
+
+DEFINE URGENCY_KEYWORDS = [
+    "urgent",
+    "immediately",
+    "act now",
+    "final notice",
+    "within 24 hours",
+    "avoid interruption",
+    "avoid barring",
+    "verify now",
+    "sahkan",
+    "tindakan segera"
+]
+
+DEFINE AUTHORITY_KEYWORDS = [
+    "bank",
+    "maybank",
+    "cimb",
+    "bank islam",
+    "lhdn",
+    "kwsp",
+    "epf",
+    "police",
+    "pdrm",
+    "jpj",
+    "digi",
+    "celcom",
+    "celcomdigi",
+    "maxis",
+    "hotlink",
+    "shopee",
+    "courier",
+    "customs",
+    "gd express"
+]
+
+DEFINE FINANCIAL_KEYWORDS = [
+    "refund",
+    "prize",
+    "winner",
+    "investment",
+    "profit",
+    "return",
+    "payment",
+    "pay",
+    "rm",
+    "amount",
+    "topup",
+    "top up",
+    "rebate",
+    "transfer"
+]
+
+DEFINE PERSONAL_INFORMATION_KEYWORDS = [
+    "otp",
+    "password",
+    "pin",
+    "ic number",
+    "credit card",
+    "banking details",
+    "verify your details",
+    "update your address",
+    "sahkan maklumat",
+    "sahkan alamat"
+]
+
+DEFINE LINK_INDICATORS = [
+    "http://",
+    "https://",
+    "bit.ly",
+    "tinyurl",
+    "www."
+]
+// [CHANGED] ContainsURL also finds web addresses without "http" or "www",
+// e.g. "secure-bank-login.com".
+
+DEFINE INVESTMENT_KEYWORDS = [
+    "investment",
+    "invest",
+    "trading",
+    "crypto",
+    "bitcoin",
+    "btc",
+    "stock",
+    "gold",
+    "high return",
+    "guaranteed profit",
+    "trading signals"
+]
+
+DEFINE PARCEL_KEYWORDS = [
+    "parcel",
+    "shipment",
+    "delivery",
+    "redeliver",
+    "address",
+    "courier",
+    "tracking",
+    "customs"
+]
+
+DEFINE JOB_KEYWORDS = [
+    "job",
+    "part time",
+    "salary",
+    "commission",
+    "registration fee",
+    "work from home",
+    "earn rm"
+]
+
+DEFINE PRIZE_KEYWORDS = [
+    "prize",
+    "winner",
+    "reward",
+    "claim",
+    "congratulations",
+    "lucky draw"
+]
+
+DEFINE THREAT_KEYWORDS = [                                         // [KEPT FROM V2]
+    "arrest", "warrant", "legal action", "money laundering",
+    "blocked", "suspended", "frozen", "locked", "safe account",
+    "press 1", "your case", "do not tell anyone",
+    "tangkap", "waran", "saman", "tindakan undang-undang",
+    "dibekukan", "disekat", "akaun selamat", "tekan 1", "kes anda"
+]
+
+DEFINE FAMILY_IMPERSONATION_KEYWORDS = [                           // [KEPT FROM V2]
+    "new number", "changed my number", "lost my phone", "phone broke",
+    "can you help me", "lend me", "send me money",
+    "nombor baru", "hp rosak", "telefon rosak", "boleh tolong", "pinjam duit"
+]
+
+DEFINE APP_INSTALL_KEYWORDS = [                                    // [KEPT FROM V2]
+    ".apk", "apk file", "install this app", "download the app",
+    "anydesk", "teamviewer", "screen sharing", "remote access",
+    "muat turun aplikasi", "kongsi skrin"
+]
+
+
+// ======================================================
+// MODULE 8: KEYWORD BASED RISK ANALYSIS
+// ======================================================
+
+FUNCTION CalculateContentScore(message_text, sender_trust)
+
+SET content_score = 0
+INITIALISE reasons AS EMPTY LIST
+
+NORMALISE message_text for pattern matching
+
+IF message matches URGENCY_KEYWORDS
+
+    content_score += 2
+
+    ADD "Urgent or time sensitive language detected"
+        TO reasons
+
+END IF
+
+IF message matches AUTHORITY_KEYWORDS
+
+    IF sender_trust is an authenticated reference category
+
+        content_score += 1
+
+    ELSE
+
+        content_score += 2
+
+    END IF
+
+    ADD "Organisation or authority terms detected"
+        TO reasons
+
+END IF
+
+IF message matches FINANCIAL_KEYWORDS
+
+    content_score += 2
+
+    ADD "Financial or reward related terms detected"
+        TO reasons
+
+END IF
+
+IF message matches PERSONAL_INFORMATION_KEYWORDS
+
+    content_score += 3
+
+    ADD "Sensitive information request detected"
+        TO reasons
+
+END IF
+
+IF message contains URL or shortened link
+
+    content_score += 3
+
+    ADD "External or shortened link detected"
+        TO reasons
+
+END IF
+
+IF message matches INVESTMENT_KEYWORDS
+
+    content_score += 4
+
+    ADD "Investment related risk indicators detected"
+        TO reasons
+
+END IF
+
+IF message matches PARCEL_KEYWORDS
+
+    content_score += 3
+
+    ADD "Parcel delivery indicators detected"
+        TO reasons
+
+END IF
+
+IF message matches JOB_KEYWORDS                                    // [KEPT FROM V2]
+
+    content_score += 3
+
+    ADD "Job offer or easy income indicator detected"
+        TO reasons
+
+END IF
+
+IF message matches PRIZE_KEYWORDS                                  // [KEPT FROM V2]
+
+    content_score += 3
+
+    ADD "Prize or reward claim indicator detected"
+        TO reasons
+
+END IF
+
+IF message matches THREAT_KEYWORDS                                 // [KEPT FROM V2]
+
+    content_score += 3
+
+    ADD "Threat or legal pressure detected"
+        TO reasons
+
+END IF
+
+IF message matches FAMILY_IMPERSONATION_KEYWORDS                   // [KEPT FROM V2]
+
+    content_score += 3
+
+    ADD "Family or friend impersonation indicator detected"
+        TO reasons
+
+END IF
+
+IF message matches APP_INSTALL_KEYWORDS                            // [KEPT FROM V2]
+
+    content_score += 3
+
+    ADD "App install or remote access request detected"
+        TO reasons
+
+END IF
+
+RETURN content_score
+RETURN reasons
+
+END FUNCTION
+
+
+// ======================================================
+// MODULE 9: BEHAVIOUR BASED ANALYSIS
+// ======================================================
+
+FUNCTION CalculateBehaviourScore(
+    message_text,
+    sender_trust,
+    sender_or_phone_number
+)
+
+SET behaviour_score = 0
+
+SET organisation_claim =
+    MessageClaimsOrganisation(message_text)
+
+SET urgency_detected =
+    ContainsUrgency(message_text)
+
+SET threat_detected =                                              // [KEPT FROM V2]
+    ContainsThreat(message_text)
+
+SET link_detected =
+    ContainsURL(message_text)
+
+SET sensitive_request =
+    RequestsSensitiveInformation(message_text)
+
+// [KEPT FROM V2] Also applies to "Not Provided", so leaving the sender empty
+// never makes a message look safer.
+IF sender_trust is "Unknown" OR "Untrusted" OR "Not Provided"
+
+    IF organisation_claim AND
+       (urgency_detected OR threat_detected)                      // [KEPT FROM V2]
+
+        behaviour_score += 2
+
+        ADD "Possible impersonation with urgent pressure"
+            TO reasons
+
+    END IF
+
+    IF link_detected
+
+        behaviour_score += 3
+
+        ADD "Unverified sender included an external link"
+            TO reasons
+
+    END IF
+
+    IF sensitive_request
+
+        behaviour_score += 3
+
+        ADD "Unverified sender requested sensitive information"
+            TO reasons
+
+    END IF
+
+END IF
+
+
+// Possible bank impersonation
+// [CHANGED] Only for "Untrusted" senders, so a listed number in mobile
+// format (e.g. 0162211800) is never flagged.
+
+IF sender_trust == "Untrusted"
+    AND message claims to represent a bank
+
+    behaviour_score += 5
+
+    ADD "Bank claim from an unverified mobile sender"
+        TO reasons
+
+END IF
+
+
+// Possible telco or government impersonation
+
+IF sender_trust == "Untrusted"                                     // [CHANGED]
+    AND message claims to represent a telco or government
+
+    behaviour_score += 4
+
+    ADD "Organisation claim from an unverified sender"
+        TO reasons
+
+END IF
+
+
+// [KEPT FROM V2] Reported callback number
+
+IF message contains a phone number that is not the sender,
+   not a verified official number, and has accepted reports
+
+    behaviour_score += 3
+
+    ADD "Message asks you to contact a reported number"
+        TO reasons
+
+END IF
+
+RETURN behaviour_score
+
+END FUNCTION
+
+
+// ======================================================
+// MODULE 10: MALAYSIAN SMS SAFETY RULES
+// ======================================================
+
+FUNCTION CheckMalaysianSmsSafety(message_text, channel)
+
+SET sms_policy_warning = FALSE
+
+IF channel != "SMS"
+
+    RETURN FALSE
+
+END IF
+
+SET has_link = ContainsURL(message_text)
+
+SET has_callback_number =
+    DetectCallbackRequest(message_text)
+    // [NEW] a Malaysian phone number together with a contact word such as
+    // "call", "contact", "WhatsApp", "hubungi" or "telefon"
+
+SET has_personal_information_request =
+    RequestsSensitiveInformation(message_text)
+
+IF has_link OR has_callback_number OR
+   has_personal_information_request
+
+    SET sms_policy_warning = TRUE
+
+    ADD "SMS contains content restricted under
+         Malaysian anti-smishing rules"
+        TO reasons
+
+END IF
+
+// Avoid treating every numeric string as a
+// callback number. Account numbers, references,
+// and dates are assessed separately.
+
+// A policy warning indicates elevated risk.
+// It does not independently prove fraud.
+
+RETURN sms_policy_warning
+
+END FUNCTION
+
+
+// ======================================================
+// MODULE 11: OFFICIAL REFERENCE PROTECTION
+// ======================================================
+
+FUNCTION ApplyVerifiedSenderProtection(
+    sender_trust,
+    reference_verified,
+    content_score,
+    behaviour_score,
+    baseline_score,
+    strong_risk_detected
+)
+
+SET preliminary_score =
+    content_score + behaviour_score + baseline_score
+
+IF reference_verified == TRUE
+    AND strong_risk_detected == FALSE
+
+    IF preliminary_score > VERIFIED_SENDER_CAP
+
+        SET preliminary_score = VERIFIED_SENDER_CAP
+
+    END IF
+
+    ADD "Sender reference matched and no strong
+         scam indicators detected"
+        TO reasons
+
+END IF
+
+// Do not apply low risk protection where
+// unsafe links, sensitive information requests,
+// investment fraud signals or policy warnings exist.
+
+// Never use sender reference matching as a
+// guarantee that the message is authentic.
+
+RETURN preliminary_score
+
+END FUNCTION
+
+
+// ======================================================
+// MODULE 12: DETECTED MESSAGE TYPE
+// ======================================================
+
+FUNCTION DetectMessageType(
+    message_text,
+    sender_trust,
+    reference_verified,
+    strong_risk_detected
+)
+
+IF strong_risk_detected == TRUE
+    AND reference_verified == TRUE
+
+    RETURN "Official Sender Requires Verification"
+
+END IF
+
+IF sender_trust == "Official Bank"
+    AND reference_verified == TRUE
+
+    IF message contains transaction, account,
+       payment, card or banking keywords
+
+        RETURN "Official Banking Notice"
+
+    ELSE
+
+        RETURN "Official Bank Notice"
+
+    END IF
+
+END IF
+
+
+IF sender_trust == "Official Telco"
+    AND reference_verified == TRUE
+
+    IF message contains bill, amount,
+       barring, top up, quota or service keywords
+
+        RETURN "Official Telco Notice"
+
+    ELSE
+
+        RETURN "Official Service Notice"
+
+    END IF
+
+END IF
+
+
+IF sender_trust == "Government Gateway"
+    AND reference_verified == TRUE
+
+    RETURN "Official Government Notice"
+
+END IF
+
+
+IF sender_trust == "Official Verified"
+    AND reference_verified == TRUE
+
+    IF message contains payment received or receipt
+
+        RETURN "Official Payment Confirmation"
+
+    ELSE IF message contains bill, amount or payment
+
+        RETURN "Official Billing Notice"
+
+    ELSE IF message contains quota, plan or internet
+
+        RETURN "Official Service Notice"
+
+    ELSE IF message contains offer, rebate or promotion
+
+        RETURN "Official Promotion Notice"
+
+    ELSE IF message contains parcel or delivery
+
+        RETURN "Official Delivery Notice"
+
+    ELSE
+
+        RETURN "Official Sender Notice"
+
+    END IF
+
+END IF
+
+
+// Unverified reference or unknown sender
+
+IF message matches APP_INSTALL_KEYWORDS                            // [KEPT FROM V2]
+
+    RETURN "Malicious App Scam"
+
+ELSE IF message matches FAMILY_IMPERSONATION_KEYWORDS              // [KEPT FROM V2]
+
+    RETURN "Family Impersonation Scam"
+
+ELSE IF message contains OTP, password or PIN requests
+
+    RETURN "OTP Scam"
+
+ELSE IF message contains investment, crypto,
+        trading or profit promises
+
+    RETURN "Investment Scam"
+
+ELSE IF message contains parcel, shipment,
+        delivery or address update requests
+
+    RETURN "Parcel Delivery Scam"
+
+ELSE IF message contains job, part time,
+        salary or registration fee
+
+    RETURN "Job Offer Scam"
+
+ELSE IF message contains prize, winner,
+        reward or lucky draw
+
+    RETURN "Prize or Reward Scam"
+
+ELSE IF message contains donate, donation,                         // [KEPT FROM V2]
+        charity or flood victims
+
+    RETURN "Charity Scam"
+
+ELSE IF message claims banking, telco,
+        government or organisational authority
+
+    RETURN "Impersonation Scam"
+
+ELSE IF message contains payment or billing terms
+
+    RETURN "Financial or Billing Message"
+
+ELSE
+
+    RETURN "Other"
+
+END IF
+
+END FUNCTION
+
+// [KEPT FROM V2] detected_type is shown only when classification is not
+// "Low Risk" or the sender is verified, so a harmless message is not
+// labelled with a scam type.
+
+
+// ======================================================
+// MODULE 13: PHONE NUMBER REPUTATION
+// ======================================================
+
+FUNCTION CalculateNumberReputation(sender)
+
+SET number_score = 0
+
+IF reference_verified == TRUE                                      // [NEW]
+
+    RETURN 0
+
+END IF
+
+GET accepted_report_count FOR sender
+    // [NEW] demo database reports + "User Reported" and "Verified Report"
+    // reports
+
+EXCLUDE reports with status:
+    "Manual Verification"
+    "Rejected Report"
+
+EXCLUDE duplicate reports where reliable
+reporter identity is available
+    // [NEW] each account (or guest) on the device counts once per sender
+
+SET number_score = accepted_report_count * 2
+
+RETURN number_score
+RETURN accepted_report_count
+
+END FUNCTION
+
+
+// ======================================================
+// MODULE 14: FINAL SCAM MESSAGE ANALYSIS
+// ======================================================
+
+PROCEDURE AnalyseMessage(message_text, sender, channel)
+
+IF message_text is empty
+
+    DISPLAY "Please enter a message"
+
+    RETURN
+
+END IF
+
+SET sender = NormaliseSender(sender)
+
+CALL VerifySender(sender, message_text)
+
+CALL CalculateContentScore(message_text, sender_trust)
+
+CALL CalculateBehaviourScore(
+    message_text,
+    sender_trust,
+    sender
+)
+
+CALL CheckMalaysianSmsSafety(message_text, channel)
+
+CALL CalculateNumberReputation(sender)
+
+IF sender_trust == "Not Provided" OR
+   sender_trust == "Unknown" OR
+   sender_trust == "Untrusted"
+
+    SET baseline_score = 1
+
+ELSE
+
+    SET baseline_score = 0
+
+END IF
+
+SET preliminary_score =
+    content_score +
+    behaviour_score +
+    baseline_score
+
+SET strong_risk_detected =
+    sms_policy_warning OR
+    sensitive_information_request OR
+    suspicious_link_pattern OR
+    investment_fraud_pattern
+
+IF reference_verified == TRUE
+
+    SET preliminary_score =
+        ApplyVerifiedSenderProtection(
+            sender_trust,
+            reference_verified,
+            content_score,
+            behaviour_score,
+            baseline_score,
+            strong_risk_detected
+        )
+
+END IF
+
+SET total_risk =
+    preliminary_score + number_score
+
+CALL DetectMessageType(
+    message_text,
+    sender_trust,
+    reference_verified,
+    strong_risk_detected
+)
+
+
+// Final classification
+
+IF total_risk >= SCAM_DETECTED_MIN
+
+    SET classification = "Scam Detected"
+
+ELSE IF total_risk >= SUSPICIOUS_MIN
+
+    SET classification = "Suspicious"
+
+ELSE
+
+    SET classification = "Low Risk"
+
+END IF
+
+// Safety warnings take priority over low scores.
+
+IF sms_policy_warning == TRUE
+    AND classification == "Low Risk"
+
+    SET classification = "Suspicious"
+
+END IF
+
+IF sender shows credible impersonation indicators
+    AND classification == "Low Risk"
+    // [NEW] any rule that added "Possible impersonation with urgent
+    // pressure", "Bank claim ..." or "Organisation claim ..."
+
+    SET classification = "Suspicious"
+
+END IF
+
+// A reference match cannot override strong
+// risk indicators or policy warnings.
+
+CALL GenerateSafetyRecommendation()
+
+DISPLAY classification
+DISPLAY total_risk
+DISPLAY score breakdown                                            // [NEW]
+DISPLAY sender_trust
+DISPLAY detected_type
+DISPLAY reasons
+DISPLAY safety_recommendation
+
+DISPLAY "Learn Why"
+
+IF reference_verified == TRUE
+
+    DISPLAY "Request Manual Review"
+
+ELSE
+
+    DISPLAY "Report This Scam"
+
+END IF
+
+END PROCEDURE
+
+
+// ======================================================
+// MODULE 15: SAFETY RECOMMENDATION GENERATION
+// ======================================================
+
+PROCEDURE GenerateSafetyRecommendation()
+
+IF classification == "Scam Detected"
+
+    SET safety_recommendation =
+        "Do not reply, click suspicious links,
+         share personal information or send money.
+         Verify through official channels."
+
+ELSE IF classification == "Suspicious"
+
+    SET safety_recommendation =
+        "Verify sender identity through official
+         websites, apps or customer support."
+
+ELSE IF reference_verified == TRUE
+
+    SET safety_recommendation =
+        "The sender matches a verified reference.
+         Continue to verify important instructions
+         independently."
+
+ELSE
+
+    SET safety_recommendation =
+        "No major scam indicators were detected.
+         However, this does not guarantee safety."
+
+END IF
+
+END PROCEDURE
+
+
+// ======================================================
+// MODULE 16: PHONE NUMBER CHECKER
+// ======================================================
+
+PROCEDURE CheckPhoneNumber(sender)
+
+IF sender is empty
+
+    DISPLAY "Please enter a phone number"
+
+    RETURN
+
+END IF
+
+CALL VerifySender(sender, empty_message)
+
+GET accepted_report_count FOR sender
+
+IF reference_verified == TRUE
+
+    SET phone_risk = "Low Risk"
+
+    DISPLAY sender_trust
+    DISPLAY "Caller ID and SMS sender names can be faked"          // [NEW]
+
+ELSE IF accepted_report_count >= PHONE_REPORT_HIGH_RISK_THRESHOLD
+
+    SET phone_risk = "Scam Detected"
+
+    DISPLAY "High report-based scam risk"
+
+// This does not constitute official confirmation
+// that a number belongs to a scammer.
+
+ELSE IF accepted_report_count >= 1
+
+    SET phone_risk = "Suspicious"
+
+    DISPLAY "Reported Number"
+
+ELSE IF sender_trust == "Reference Match Pending Verification"     // [CHANGED]
+
+    SET phone_risk = "Suspicious"
+
+    DISPLAY "Reference Match Pending Verification"
+    DISPLAY listed organisation(s), or that the number is a reporting hotline
+
+ELSE
+
+    SET phone_risk = "Suspicious"
+
+    DISPLAY "Unknown Number"
+
+END IF
+
+IF verified_report_count >= blacklist_threshold                    // [NEW]
+
+    DISPLAY "Flagged for blacklist review"
+
+END IF
+
+DISPLAY:
+    sender_trust
+    phone_risk
+    accepted_report_count
+    explanation
+    safety_recommendation
+
+IF reference_verified == TRUE
+
+    DISPLAY "Request Manual Review"
+
+ELSE
+
+    DISPLAY "Report This Number"
+
+END IF
+
+END PROCEDURE
+
+
+// ======================================================
+// MODULE 17: AUTOMATIC REPORT FORM FILLING
+// ======================================================
+
+PROCEDURE OpenReportForm()
+
+IF previous scan result exists
+
+    AUTO FILL:
+        sender_or_phone_number
+        message_text
+        detected_type        // [NEW] used to pre-select the scam category
+        classification
+        total_risk
+        channel              // [NEW]
+
+END IF
+
+IF report comes from the Phone Number Checker                      // [NEW]
+
+    PRE-SELECT scam category "Phone Call Scam"
+
+END IF
+
+DISPLAY report warning
+
+DISPLAY scam category selector
+    // [NEW] OTP Scam, Investment Scam, Parcel Delivery Scam, Job Offer Scam,
+    // Prize or Reward Scam, Impersonation Scam, Charity Scam,
+    // Family Impersonation Scam, Malicious App Scam, Phone Call Scam, Other
+
+DISPLAY report reason checkboxes
+
+DISPLAY user confirmation checkbox
+
+CALL SuggestReportReasons(message_text)
+
+END PROCEDURE
+
+
+// ======================================================
+// MODULE 18: SUGGESTED REPORT REASONS
+// ======================================================
+
+FUNCTION SuggestReportReasons(message_text)
+
+DEFINE REPORT_REASON_OPTIONS = [
+    "Suspicious link",
+    "Asked for OTP or password",
+    "Requested payment",
+    "Impersonated organisation",
+    "Fake prize or job offer",
+    "Suspicious phone call or message",
+    "Unusual sender or phone number",
+    "Urgent or threatening message",
+    "Other"
+]
+
+INITIALISE suggested_reasons AS EMPTY LIST
+
+IF message contains suspicious URL
+   OR app install request                                         // [KEPT FROM V2]
+
+    ADD "Suspicious link"
+
+END IF
+
+IF message contains OTP, password or PIN request
+
+    ADD "Asked for OTP or password"
+
+END IF
+
+IF message contains payment demand or transfer request
+
+    ADD "Requested payment"
+
+END IF
+
+IF message claims organisational authority
+    AND sender identity is unverified
+
+    ADD "Impersonated organisation"
+
+END IF
+
+IF message contains suspicious prize or job offer
+
+    ADD "Fake prize or job offer"
+
+END IF
+
+IF message contains urgent threats
+
+    ADD "Urgent or threatening message"
+
+END IF
+
+IF report comes from the Phone Number Checker                      // [NEW]
+
+    ADD "Suspicious phone call or message"
+
+END IF
+
+DISPLAY suggested_reasons
+
+ALLOW multiple checkbox selections
+
+ALLOW user to remove suggestions
+
+ALLOW user to add other applicable reasons
+
+RETURN selected_report_reasons
+
+END FUNCTION
+
+
+// ======================================================
+// MODULE 19: REPORT VALIDATION
+// ======================================================
+
+FUNCTION ValidateReport()
+
+IF sender_or_phone_number is empty
+
+    DISPLAY "Please enter sender information"
+
+    RETURN FALSE
+
+END IF
+
+IF message_text is empty
+
+    DISPLAY "Please enter report details"
+
+    RETURN FALSE
+
+END IF
+
+IF scam_category is empty
+
+    DISPLAY "Please select scam category"
+
+    RETURN FALSE
+
+END IF
+
+IF selected_report_reasons is empty
+
+    DISPLAY "Select at least one report reason"
+
+    RETURN FALSE
+
+END IF
+
+IF user_confirmation == FALSE
+
+    DISPLAY "Please confirm your report"
+
+    RETURN FALSE
+
+END IF
+
+RETURN TRUE
+
+END FUNCTION
+
+
+// ======================================================
+// MODULE 20: FALSE REPORT PREVENTION
+// ======================================================
+
+PROCEDURE CheckReportReliability()
+
+CALL VerifySender(
+    sender_or_phone_number,
+    message_text
+)
+
+IF reference_verified == TRUE
+
+    SET report_status = "Manual Verification"
+
+ELSE IF sender_trust ==
+    "Reference Match Pending Verification"
+
+    SET report_status = "Manual Verification"
+
+ELSE IF classification == "Low Risk"
+
+    SET report_status = "Manual Verification"
+
+ELSE IF report information is unclear
+    // [NEW] message shorter than 15 characters, or "Other" is the only reason
+
+    SET report_status = "Manual Verification"
+
+ELSE
+
+    SET report_status = "User Reported"
+
+END IF
+
+IF matching report from same user exists
+
+    DISPLAY "You have already reported this sender"
+
+    MARK as duplicate
+
+    DO NOT increase report count
+
+END IF
+
+// Duplicate protection requires a reliable
+// reporter identity mechanism in production.
+// [NEW] In the prototype the reporter is the signed-in account, or "guest".
+
+END PROCEDURE
+
+
+// ======================================================
+// MODULE 21: REPORT SUBMISSION
+// ======================================================
+
+PROCEDURE SubmitReport()
+
+IF ValidateReport() == FALSE
+
+    BLOCK submission
+
+    RETURN
+
+END IF
+
+CALL CheckReportReliability()
+
+IF report is duplicate
+
+    DO NOT increase report count
+
+    DISPLAY existing report status
+
+    RETURN
+
+END IF
+
+CREATE ScamReport RECORD
+
+STORE:
+    reporter_id                                                    // [NEW]
+    sender_or_phone_number
+    message_text
+    scam_category
+    selected_report_reasons
+    classification
+    total_risk
+    sender_trust
+    report_status
+    submission_date
+    user_confirmation
+
+IF report_status == "Manual Verification"
+
+    STORE report in report history
+
+    DO NOT increase accepted report count
+
+    DO NOT automatically increase sender risk
+
+ELSE
+
+    STORE report in report history
+
+    SET report_status = "User Reported"
+
+    // Record is awaiting reliability assessment.
+    // Current prototype may count user reports
+    // directly; administrative validation is a
+    // proposed production improvement.
+
+END IF
+
+DISPLAY "Report Submitted Successfully"
+
+DISPLAY report summary
+
+DISPLAY "View Report History"
+
+END PROCEDURE
+
+
+// ======================================================
+// MODULE 22: REPORT HISTORY
+// ======================================================
+
+PROCEDURE ViewReportHistory()
+
+RETRIEVE stored_reports
+    // [NEW] reports submitted by the current user
+
+SORT reports by submission_date DESCENDING
+
+DISPLAY total_reports
+
+DISPLAY filters:
+    "All"
+    "Suspicious"
+    "Scam Detected"
+    "Manual Verification"
+
+IF user selects filter
+
+    DISPLAY matching reports only
+
+END IF
+
+FOR EACH report
+
+    DISPLAY:
+        sender_or_phone_number
+        scam_category
+        report_reasons
+        risk_level
+        risk_score
+        report_status
+        message_text
+        submission_date
+
+END FOR
+
+IF report_history is empty
+
+    DISPLAY "No reports found"
+
+END IF
+
+ALLOW clear history action
+REQUIRE confirmation before deletion
+
+END PROCEDURE
+
+
+// ======================================================
+// MODULE 23: REPORT REVIEW AND REPUTATION UPDATE
+// FUTURE ADMIN MODULE
+// ======================================================
+
+PROCEDURE ReviewSubmittedReport(report)
+
+IF admin confirms report evidence is sufficient
+
+    SET report_status = "Verified Report"
+
+    UPDATE accepted_report_count
+
+ELSE IF admin determines report is invalid
+
+    SET report_status = "Rejected Report"
+
+    DO NOT increase number reputation risk
+
+ELSE
+
+    SET report_status = "Manual Verification"
+
+END IF
+
+RECALCULATE sender reputation where necessary
+
+END PROCEDURE
+
+// [NEW] The prototype already stores and displays "Verified Report" and
+// "Rejected Report"; there is no admin screen yet.
+
+
+// ======================================================
+// MODULE 24: LEARNING MODULE
+// ======================================================
+
+PROCEDURE OpenLearningModule()
+
+DEFINE LEARNING_TOPICS = [
+    "Banking and OTP Scams",
+    "Lottery and Prize Scams",                                     // [KEPT FROM V2]
+    "Job Offer Scams",
+    "Investment Scams",
+    "Parcel Delivery and Macau Scams",                             // [CHANGED]
+    "Charity Scams"                                                // [KEPT FROM V2]
+]
+
+DISPLAY available topics
+
+FOR EACH topic selected
+
+    DISPLAY:
+        scam definition
+        common warning signs
+        example message
+        safety recommendations
+
+    RECORD topic as opened                                         // [NEW]
+
+END FOR
+
+DISPLAY safety tips
+
+DISPLAY "Take Awareness Quiz"
+
+END PROCEDURE
+
+
+// ======================================================
+// MODULE 25: AWARENESS QUIZ
+// ======================================================
+
+PROCEDURE StartAwarenessQuiz()
+
+DEFINE TOTAL_QUESTIONS = 8
+
+SET current_question = 1
+SET correct_answers = 0
+
+LOAD 8 questions about:
+    prize scams
+    OTP protection
+    urgency tactics
+    parcel delivery scams
+    job offer scams
+    suspicious bank messages
+    shortened links
+    responsible scam reporting
+    // [NEW] one random question per topic from a bank of 37 questions,
+    // preferring questions not yet answered correctly. A quiz started from a
+    // lesson uses that lesson's questions first, topped up to 8.
+
+WHILE current_question <= TOTAL_QUESTIONS
+
+    DISPLAY current question
+
+    DISPLAY multiple choice answers
+
+    GET selected_answer
+
+    IF selected_answer == correct_answer
+
+        correct_answers += 1
+
+        DISPLAY "Correct Answer"
+
+    ELSE
+
+        DISPLAY "Incorrect Answer"
+        DISPLAY correct answer                                     // [NEW]
+
+    END IF
+
+    DISPLAY explanation                                            // [NEW]
+
+    DISPLAY next question when appropriate
+
+    current_question += 1
+
+END WHILE
+
+SET quiz_percentage =
+    ROUND(correct_answers / TOTAL_QUESTIONS * 100)
+
+CALL SaveQuizProgress(
+    correct_answers,
+    TOTAL_QUESTIONS,
+    quiz_percentage
+)
+
+IF quiz_percentage >= 80
+
+    SET awareness_level = "High Awareness"
+
+ELSE IF quiz_percentage >= 50
+
+    SET awareness_level = "Moderate Awareness"
+
+ELSE
+
+    SET awareness_level = "Low Awareness"
+
+END IF
+
+DISPLAY:
+    quiz_percentage
+    correct_answers
+    awareness_level
+
+DISPLAY "Retake Quiz"
+DISPLAY "View Scores"
+DISPLAY "Return to Learning"
+
+END PROCEDURE
+
+
+// ======================================================
+// MODULE 26: QUIZ PROGRESS TRACKING
+// ======================================================
+
+PROCEDURE SaveQuizProgress(
+    correct_answers,
+    total_questions,
+    quiz_percentage
+)
+
+INCREMENT quiz_attempts
+
+SET latest_correct_answers = correct_answers
+SET latest_total_questions = total_questions
+
+SET awareness_score = quiz_percentage
+
+IF quiz_percentage > best_score
+
+    SET best_score = quiz_percentage
+
+END IF
+
+UPDATE ProgressStore
+
+END PROCEDURE
+
+
+// ======================================================
+// MODULE 27: AWARENESS PROGRESS DISPLAY
+// ======================================================
+
+PROCEDURE DisplayAwarenessProgress()
+
+GET:
+    quiz_attempts
+    latest_correct_answers
+    latest_total_questions
+    awareness_score
+    best_score
+
+IF quiz_attempts == 0
+
+    DISPLAY "Not Started"
+
+    DISPLAY awareness_score = 0
+
+    DISPLAY "Take Quiz"
+
+ELSE
+
+    DISPLAY awareness_score
+
+    DISPLAY awareness_level
+
+    DISPLAY change since previous quiz                             // [NEW]
+
+    DISPLAY "Quiz attempts"
+    DISPLAY "Latest quiz result"
+    DISPLAY "Best score"
+
+    DISPLAY "Retake Quiz"
+
+END IF
+
+DISPLAY "Learning topics available: 6"                             // [CHANGED]
+DISPLAY number of topics opened                                    // [NEW]
+DISPLAY number of messages and numbers checked                     // [NEW]
+
+// Topic availability does not automatically
+// indicate that lessons were completed.
+
+DISPLAY awareness recommendation
+
+END PROCEDURE
+
+
+// ======================================================
+// MODULE 28: ADAPTIVE KEYWORD UPDATE
+// FUTURE DEVELOPMENT
+// ======================================================
+
+PROCEDURE EvaluateNewScamPatterns()
+
+RETRIEVE verified scam reports
+    // [NEW] the prototype uses "User Reported" and "Verified Report" reports
+
+GROUP similar reported messages
+
+IF similar_message_count >= pattern_threshold
+
+    EXTRACT common scam phrases
+        // [NEW] 2 to 4 word phrases, ignoring numbers, common words and
+        // existing keywords
+
+    ANALYSE repeated behaviour patterns
+
+    CHECK whether phrases also appear
+    in legitimate messages
+
+    SUBMIT candidate patterns for review
+        // [NEW] the prototype lists them as "Candidate scam phrases" on the
+        // Report screen
+
+    IF candidate pattern is approved
+
+        ADD pattern to scam keyword database
+
+        UPDATE relevant scoring rules
+
+    END IF
+
+END IF
+
+// Repeated reports alone must not
+// automatically validate new keywords.
+
+END PROCEDURE
+
+
+// ======================================================
+// MODULE 29: BLACKLIST MANAGEMENT
+// FUTURE DEVELOPMENT
+// ======================================================
+
+PROCEDURE UpdateBlacklist(sender)
+
+GET verified_report_count
+    // [NEW] the prototype treats the curated demo database as verified
+
+IF verified_report_count >= blacklist_threshold
+
+    REQUEST administrative review
+        // [NEW] shown as "Flagged for blacklist review"
+
+    IF administrator confirms malicious activity
+
+        ADD sender to confirmed blacklist
+
+    ELSE
+
+        KEEP sender under review
+
+    END IF
+
+END IF
+
+// User report count alone is not proof
+// of confirmed fraudulent activity.
+
+END PROCEDURE
+
+
+// ======================================================
+// MODULE 30: APPLICATION DATA STORAGE
+// ======================================================
+
+STORE temporary prototype data in:
+    ReportStore
+    ProgressStore
+    local application state
+    // [NEW] saved on the device (shared preferences); messages and
+    // screenshots are never uploaded
+
+// Future persistent storage
+
+IF persistent_database is configured
+
+    STORE authorised records securely
+
+    SUPPORT:
+        report history persistence
+        quiz progress persistence
+        trusted sender database updates
+        administrative review status
+        validated scam pattern updates
+
+END IF
+
+APPLY:
+    minimum necessary data collection
+    secure access control
+    retention controls
+    protection of uploaded message content
+
+
+// ======================================================
+// MODULE 31: OUTPUT
+// ======================================================
+
+OUTPUT classification
+OUTPUT total_risk
+OUTPUT score breakdown                                             // [NEW]
+OUTPUT sender_trust
+OUTPUT detected_type
+OUTPUT reasons
+OUTPUT safety_recommendation
+
+IF report submitted
+
+    OUTPUT report_status
+    OUTPUT report_summary
+
+END IF
+
+IF quiz completed
+
+    OUTPUT awareness_score
+    OUTPUT latest_quiz_result
+    OUTPUT best_score
+
+END IF
+
+END PROGRAM

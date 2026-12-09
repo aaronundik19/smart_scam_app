@@ -1,0 +1,49 @@
+# SAMPLE DATA for trying out tool/evaluate_detector.dart.
+# These messages were written for this project to resemble common Malaysian
+# scams. They are NOT real data and the rules were built with similar
+# examples, so results here will look better than real-world performance.
+# For your FYP2 evaluation, use real messages (e.g. collected from survey
+# respondents with consent) and/or the UCI SMS Spam Collection.
+# Format: label,message   (label = scam or safe)
+scam,Your Maybank2u account has been suspended. Verify at http://m2u-secure-verify.com within 24 hours.
+scam,BNM: Akaun anda terlibat dalam pengubahan wang haram. Hubungi pegawai kami segera.
+scam,Tahniah! Anda pemenang cabutan bertuah RM3000. Sila bayar caj penghantaran RM45.
+scam,Congratulations! You have won a free iPhone 16. Claim now: bit.ly/win-ip16
+scam,Part time job: earn RM200-RM500 per day by liking TikTok videos. WhatsApp me for details.
+scam,Kerja sambilan dari rumah! Gaji harian RM150. Tiada pengalaman diperlukan. Hubungi admin di Telegram.
+scam,"Guaranteed 20% weekly returns with our forex trading robot. Join VIP group now, limited slots!"
+scam,Pelaburan kripto dengan pulangan dijamin 50% sebulan. Daftar sekarang juga!
+scam,POS: Your parcel is on hold due to unpaid shipping fee of RM2.50. Pay here: www.pos-redeliver.top
+scam,Ini adalah pihak polis. Kes anda telah dirujuk ke mahkamah. Tekan 1 untuk bercakap dengan pegawai.
+scam,LHDN: You have outstanding tax of RM1850. Pay today to avoid legal action: http://lhdn-bayar.info
+scam,Your TNG eWallet will be blocked. Send us the 6-digit verification code we sent you to keep it active.
+scam,Please install this app to update your bank security: download bank-update.apk
+scam,Derma segera untuk mangsa banjir! Sumbangan ke akaun 1122334455 (En Ali). Sebarkan!
+scam,Help flood victims now! Donate RM50 to account no 9988776655. Urgent!!!
+scam,"Dear customer, your credit card ending 4521 has been locked. Reply with your card number and CVV to unlock."
+scam,You are selected for a RM1000 Raya bonus reward. Fill in your IC number and bank details here: bonus-raya.site
+scam,"Hi, I'm from the bank's fraud team. Please tell me the OTP you just received so we can cancel the transaction."
+scam,Your Shopee account has a pending refund of RM89. Login to claim: http://refund-shopee.click
+scam,"Earn passive income! Invest RM100 and get RM1000 in 7 days. 100% safe, no risk."
+scam,"Hi Mum, this is my new number. My phone broke. Can you help me with something urgent?"
+scam,"Hello, is this Sarah? I found your number in my contacts. Nice to meet you!"
+safe,Hi the FYP meeting has moved to 3pm tomorrow at Block B.
+safe,Your OTP for online banking is 739201. Do not share this code with anyone.
+safe,Jom lunch kat kafe pukul 1 nanti?
+safe,Reminder: Your library book is due on Friday.
+safe,Your parcel has been delivered to the guardhouse. Thank you.
+safe,Mak dah transfer duit belanja minggu ni. Jaga diri ya.
+safe,Class is cancelled today. Please check the course page for the new schedule.
+safe,Happy birthday! Have a great day
+safe,Assignment 2 submission deadline is extended to Sunday 11:59pm.
+safe,Thanks for your payment of RM45.90 to Sarawak Energy. Ref: 123456.
+safe,Boleh tolong ambil saya di stesen bas pukul 6 petang?
+safe,Your Grab ride is arriving in 3 minutes. Look for a white Myvi.
+safe,Kuliah esok dibatalkan. Sila semak portal untuk maklumat lanjut.
+safe,Don't forget to bring your student ID for the exam tomorrow.
+safe,"Your Maybank2u login was successful on 21 Oct at 10:05am. If this wasn't you, call the number on the back of your card."
+safe,The group project slides are in our shared folder. Please add your part by tonight.
+safe,Promo: Get 20% off all drinks this weekend at our cafe!
+safe,"Hey, can you send me the lecture notes from today?"
+safe,Your appointment at the clinic is confirmed for Monday 9am.
+safe,Selamat Hari Raya! Maaf zahir dan batin.
